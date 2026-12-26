@@ -1,0 +1,22 @@
+# Chave que assina o APK e a senha dela: ficam só com o dono, nunca no Git
+*.jks
+*.keystore
+chave.senha
+.env
+.env.*
+
+# Saída do build (sh build.sh gera de novo)
+build/
+assets/index.html
+*.apk
+*.idsig
+
+# Testes: saídas geradas e arquivos de mods de terceiros (só para testes locais)
+testes/t/
+testes/dados/
+
+# Pacotes e caches
+node_modules/
+__pycache__/
+*.pyc
+*.zip

@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');
+(async()=>{const [mode,route]=[process.argv[2]||'igual',process.argv[3]||'22to19'];
+ const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('PAGEERROR',e.message));
+ await p.goto('file://'+require('path').resolve(__dirname,'..','Conversor_FS25_FS22_e_FS19.html'));
+ await p.evaluate(()=>document.querySelectorAll('.aba').forEach(a=>a.hidden=false));await p.selectOption('#alvo',route);await p.dispatchEvent('#alvo','change');
+ await p.setInputFiles('#mod','t/mod.zip');await p.setInputFiles('#shared','t/shared.zip');
+ if(process.argv[4]!=='semorig')await p.setInputFiles('#orig','t/orig.zip');
+ await p.selectOption('#o-hubm',mode);if(process.env.TEX)await p.selectOption('#o-tex',process.env.TEX);
+ await p.click('#go');await p.waitForSelector('#result:not([hidden])',{timeout:60000}).catch(()=>{});
+ const [dl]=await Promise.all([p.waitForEvent('download',{timeout:20000}).catch(()=>null),(async()=>{await p.click('#save',{timeout:5000}).catch(e=>console.log('sem botão salvar'))})()]);
+ console.log(await p.textContent('#log'));if(dl)await dl.saveAs('t/out.zip');await b.close()})();

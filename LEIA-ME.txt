@@ -1,0 +1,167 @@
+CONVERSOR FS (FS25 -> FS22 -> FS19)
+
+Arquivos principais
+- Conversor_FS25_FS22_e_FS19.html : o conversor inteiro (abre em qualquer navegador).
+- ConversorFS.apk                  : o mesmo conversor como aplicativo Android (gerado pelo build.sh).
+- src/, AndroidManifest.xml, res/  : código do aplicativo (só abre o HTML e cuida de abrir/salvar arquivos).
+- chave.jks                        : chave que assina o APK. GUARDE. Sem ela, um APK novo não instala por cima
+                                     do antigo (precisa desinstalar antes). A senha fica no arquivo chave.senha.
+                                     A chave e a senha ficam só com você: não vão para o GitHub (.gitignore).
+- build.sh                         : monta o APK de novo (Linux com aapt, javac, dalvik-exchange, zipalign, apksigner).
+                                     Lê a senha da chave do arquivo chave.senha ou da variável SENHA_CHAVE.
+
+Como usar
+1. Escolha a conversão (FS25 para FS22, FS22 para FS19 ou FS25 para FS19).
+2. Escolha o ZIP do mod, ou a pasta do mod já extraída (não precisa zipar):
+   no app, "Selecionar pasta do mod" e escolha a pasta onde está o modDesc.xml. O app lê todos os
+   arquivos, com as subpastas, converte e salva o ZIP pronto para a pasta mods do jogo.
+3. No app: toque em "Selecionar pasta data do FS22" e escolha a pasta data do FS22 (como no jogo).
+   O app lembra a pasta. O conversor busca sozinho os cubos, rodas, luzes, texturas e modelos que o
+   mod usa (shared, placeables, maps, vehicles, sounds...). No navegador: escolha a pasta hubs em ZIP
+   ou os arquivos do cubo (.xml, .i3d, .i3d.shapes e texturas).
+4. "O que trazer do jogo de origem":
+   - Tudo original do FS22 (padrão): cubos, pneus, luzes, texturas e modelos vêm todos do FS22,
+     mesmo que o FS19 tenha um com o mesmo nome. Fica igual ao FS22; o mod fica maior.
+   - Só o que falta no FS19: usa o que o FS19 já tem (precisa da pasta data do FS19/FS20 ou do ZIP
+     da pasta shared do destino). Mod menor, mas o que vier do FS19 fica com a cara do FS19.
+5. Converter -> confira o relatório -> Gerar ZIP final -> Salvar.
+   - No app (17.7), o ZIP convertido é salvo sozinho em Download/Conversor de Mods (a pasta é criada
+     na primeira vez). Com vários mods, salva todos, um de cada vez. Aparece "Salvo em ..." embaixo do
+     botão. Arquivo com o mesmo nome feito pelo app é substituído pelo novo. Se o Android não deixar
+     substituir e salvar como "FS19_X (1).zip", o app avisa: renomeie para FS19_X.zip antes de pôr na
+     pasta mods. Android 10 ou mais novo não pede permissão; Android 5 a 9 pede uma vez.
+     Para escolher outro lugar: Configurações -> "Onde salvar o mod convertido" -> Perguntar onde salvar.
+   - O ZIP pode ter o mod na raiz, o mod dentro de uma pasta, vários mods em pastas ou vários ZIPs
+     dentro: cada mod sai num ZIP próprio, com o modDesc.xml na raiz.
+   - "Salvar relatório" salva tudo o que apareceu na tela; no fim, a linha "Arquivos NÃO convertidos"
+     diz o que ficou de fora e por quê.
+
+O que ele faz para o FS19
+- Peças 3D (.i3d.shapes) convertidas para a versão do FS19, conferindo que a geometria não muda.
+- Marchas removidas (câmbio contínuo, o FS19 não tem marchas).
+- descVersion 42 no modDesc.xml (igual ao BH), ícone do esquema e foto da loja no formato do FS19.
+- Cabeçalho do .i3d: grava version="1.6" (e o esquema i3d-1.6.xsd) nas duas rotas, FS22->FS19 e
+  FS25->FS22. É a versão que o FS19 e o FS22 leem (os .i3d do 7515 do FS22 e os do BH são 1.6).
+  Se já é 1.6, o arquivo não muda.
+- Nome do ZIP: FS19_ na frente (FS22_ na rota FS25->FS22) e só letras sem acento, números e _,
+  porque o jogo ignora mod com espaço, hífen, parêntese ou acento no nome.
+  Ex.: "John Deere-7515 (1) Ação.zip" -> FS19_John_Deere_7515_1_Acao.zip
+  Atenção: até a versão 17.2 o nome era MOD_FS19.zip. Se um save já usa o mod com o nome antigo,
+  apague o antigo da pasta mods só depois de vender ou trocar o veículo no jogo.
+- Cubos, rodas e peças do jogo base que o destino não tem vão junto dentro do mod, na pasta pecas_FS22.
+  Vale para veículos, placeables e mapas.
+- Rodas: peças de roda (aro, pneu) com nodeLeft/nodeRight vazios saem. No FS22 elas não aparecem; no
+  FS19 carregariam o .i3d inteiro na roda (o "cubo espetado"). Assim a roda fica igual ao FS22.
+- Aro (outerRim/innerRim/additional): o FS19 só lê "node". nodeLeft vira node e nodeRight vai para uma
+  <configuration id="direita">; as rodas da direita do trator ganham configId="direita". Aro com
+  node="" e widthAndDiam ganha node="0|0". (Igual à conversão do BH que funciona no jogo.)
+- Duplagem: o FS19 lê o isLeft da própria roda de duplagem (sem ele vale direita e a da esquerda vai
+  para dentro do trator). O app copia o lado da roda para ela. O offset NÃO é invertido.
+- Marcas de pneu que o FS19 não tem (CONTINENTAL, BKT) saem da configuração de rodas.
+- Referências quebradas: linhas do XML que citam uma peça que não existe no .i3d (movingPart, part,
+  objectChange, setas, luzes...) saem; no FS19 elas dão erro.
+- Sons: o arquivo de som do FS22 (<base><sounds filename="..."/>, com modelos que o FS19 não tem) vira
+  <motorized><sounds externalSoundFile="NOME_fs19sounds.xml"/> com os áudios do próprio mod (partida,
+  desligar, marcha lenta, rodando, com carga, e os já escritos por extenso, como o turbo). Os .gls do
+  FS22 ficam de fora (o FS19 não toca). Se faltar, entram buzina (HONK_FENDT511C), interruptor de luz
+  (SWITCH_01) e engate (ATTACH_01 + DEFAULT_HYDRAULIC_SOUND), modelos que o FS19 tem.
+- O que só o FS22 tem sai: esquema xsd, ai/agent, mapHotspot, passengerSeats, gearLevers, sons das
+  animações, maxUpdateDistance, poseId, dampingRateScale, showOnInfoHud, width/height do collisionTrigger.
+- Painéis: displayType TEXT vira NUMBER (numbers, numberColor, precision); ROT com rotAxis e um número só
+  vira "x y z". unitTextOverride do tanque vira unit. Câmera de dentro ganha suavização 0 (como no FS22).
+- Comparando com o 7515 que o BH converteu (funciona no jogo), sobra só o que é diferente de propósito:
+  marcas dos nossos scripts, engates no formato do FS19, nome "direita" da configuração das rodas,
+  as 4 linhas do ícone do esquema (iguais ao JD do FS19) e as relações do câmbio originais do FS22.
+- Scripts do conversor (FS19, opção em Configurações, ligada por padrão). O app grava na pasta de
+  scripts do mod (a que o mod já tem, Scripts/ ou scripts/; se não tiver, cria scripts/) e coloca no
+  modDesc.xml (extraSourceFiles). Os .lua do próprio mod ficam onde estão, sem mudar nada:
+    conversor_opcoes.lua   - cadastra design2 a design8 no jogo (aparecem na loja) e aplica a opção
+                             escolhida quando o veículo carrega. Só age em <vehicle conversorOpcoes="true">.
+    conversor_protecao.lua - se uma parte (especialização) de um veículo der erro, as outras continuam
+                             (câmera, painel, boneco não travam). O erro aparece 1 vez no log.
+                             Veículo convertido: sempre protegido; outros: depois do 1º erro.
+  Código em lua/ (escrito do zero para este conversor). Depois de mudar um .lua, rode
+  python3 ferramentas/embutir_lua.py para copiar para o HTML. Teste: lua5.1 testes/lua/teste_scripts.lua lua/
+
+Estrutura de pastas (versão 17.5)
+- Todo arquivo do mod original fica no mesmo caminho: texturas, sons, wheels, scripts, adesivos etc.
+  Nada é apagado nem movido. Texturas, sons (.ogg/.wav/.gls) e scripts (.lua) saem idênticos byte a byte.
+  XML e .i3d mudam só por dentro (o que está descrito aqui), no mesmo lugar.
+- O que entra de novo: pecas_FS22/ (peças do jogo base copiadas), os scripts do conversor na pasta de
+  scripts e NOME_fs19sounds.xml (sons no formato do FS19).
+- Única mudança de lugar: se o mod vem dentro de uma pasta no ZIP, o conteúdo dela vai para a raiz do ZIP
+  (o FS19 exige o modDesc.xml na raiz); por dentro, as pastas continuam iguais.
+- No fim da conversão o app confere: "Estrutura de pastas: N de N arquivos do original no mesmo caminho".
+  Se algum sumir ou uma textura/som mudar, a conversão sai como NÃO CONCLUÍDA e diz qual arquivo.
+
+Os 4 pilares (versão 17)
+1. Limpeza do XML: o que só o FS22 tem sai (lista acima: xsd, ai/agent, mapHotspot, passengerSeats...).
+2. Shaders (<Material> do .i3d): a variação do FS22 vira a equivalente do FS19 pela tabela de shaders do
+   FS20 (ex.: vmaskUV2_colorMask -> secondUV_colorMask; só maiúscula/minúscula diferente é acertada).
+   Sem nenhuma parecida, a variação sai e fica o shader básico. CustomParameter que o shader do FS19 não
+   tem sai (ex.: prevMorphPosition das esteiras). Os que ele tem ficam iguais.
+   (Até a versão 16 esses ajustes do .i3d eram calculados mas NÃO eram gravados no ZIP; consertado.)
+3. Nós e índices: <i3dMapping> que aponta para um nó que não existe no .i3d é consertado pelo nome do nó
+   (só quando há exatamente 1 nó com esse nome). Os nós das rodas (repr, driveNode, steering, fender,
+   linkNode do cubo) são conferidos no .i3d; se algum não existe, o relatório avisa (não é mexido).
+   Referência por nome (ex.: <physics repr="axisFrontLeft" driveNode="driveFrontLeft"/> e
+   <hub linkNode="hubFrontLeft"/>) é resolvida pelo <i3dMappings> (função resolverNo, uma só para
+   tudo: conferência dos nós, referências quebradas e opções do FS22). O nome continua no XML, porque o
+   FS19 também lê pelo i3dMappings. Desde a 17.8 o i3dMapping é lido com id e node em qualquer ordem.
+   Aros e cubos (17.9): Configurações -> "Corrigir cubos e aros automaticamente" (Sim por padrão, só FS19).
+   No FS22 o aro é uma malha genérica que o shader RIM estica pelo widthAndDiam (largura e diâmetro em
+   polegadas). Com "Sim", essa medida é gravada nos vértices do .shapes, com o cálculo da prévia 3D (rimScaleM):
+     sx = mín(1, largura/(2*meia largura da malha)), sy = sz = diâmetro/(2*raio da malha), polegada = 0,0254 m.
+   - Normais pela inversa transposta da escala, tangentes ajustadas (o lado fica), esfera da malha recalculada.
+     UV, cores, triângulos e o resto da malha ficam iguais.
+   - O material do aro passa para a variação sem RIM (ex.: RIM_colorMask -> colorMask) e perde o widthAndDiam,
+     para o jogo não esticar de novo. Se o mesmo material também é usado por um aro que não foi corrigido,
+     vira uma cópia (novo materialId) só para os corrigidos.
+   - Medida usada: a do XML de roda (outerRim/innerRim/additional com widthAndDiam) quando ele cita o nó;
+     senão, a do material no .i3d. Mesma malha com medidas diferentes: cópia com novo shapeId.
+   - Não é corrigido (fica como no original e sai no relatório): nó citado com 2 medidas diferentes,
+     variação com numberOfStatics ou dual, malha com esqueleto, .shapes já em v5 ou usado por 2 .i3d.
+   - Posição, rotação, escala e filhos dos nós não mudam. Física, suspensão, direção e rodas também não.
+   - Depois de montar o ZIP, o app reabre o ZIP final e mede cada aro de novo; se não bater, a conversão
+     fica NÃO CONCLUÍDA. A linha "Aros e cubos (shader RIM)" do relatório mostra o resultado.
+   - O .shapes continua sendo convertido de v7 para v5 de verdade (partes adaptadas, peça por peça conferida).
+   - Rota para o FS22: não se aplica (o FS22 tem o shader RIM).
+4. Texturas: em Configurações -> "Texturas do jogo base (.dds)":
+   - Não copiar (padrão): textura do jogo base NÃO vai para dentro do mod. O caminho é corrigido no .i3d
+     para apontar para o jogo ($data/...). Modelos (cubo, pneu, luz) continuam vindo da pasta data.
+   - Copiar: a textura vai junto (como até a versão 16). Use se alguma peça ficar branca no jogo.
+   As texturas do próprio mod nunca são duplicadas.
+
+- Opções que o FS22 criou e o FS19 não tem (design2 a design8, attacherJointConfigurations...): a opção
+  padrão é aplicada direto no .i3d (peças opcionais como GPS, monitor e adesivos ficam escondidas como no
+  FS22) e os engates da opção padrão passam para <attacherJoints>, o formato do FS19.
+
+Ferramenta fix_rodas_fs19.py (Termux ou PC, só precisa do Python 3)
+- Corrige só as rodas (o "cubo espetado") de um mod que já foi convertido, sem passar pelo app:
+    python fix_rodas_fs19.py MOD.zip            # cria MOD_corrigido.zip
+    python fix_rodas_fs19.py pasta_do_mod       # corrige a pasta (guarda .bak dos originais)
+    python fix_rodas_fs19.py MOD.zip --testar   # só mostra o que mudaria
+- Tira as peças de roda (tire, outerRim, innerRim, additional) com o nó vazio. O resto fica igual.
+
+WheelEditor.java (src/com/conversorfs/app/) - rodas de duplagem no XML do veículo
+    List<WheelEditor.Item> itens = WheelEditor.parse(xml);
+    xml = WheelEditor.flipOffsets(xml, itens, WheelEditor.leftDualsWithPositiveOffset(itens));
+    String f = WheelEditor.fixXmlDeclaration(xml);
+    if (f != null) xml = f;
+- parse: lista os <additionalWheel> (configuração, lado, arquivo, offset e posição no texto).
+- flipOffsets: troca o sinal do offset dos escolhidos (só esse número muda no arquivo).
+- fixXmlDeclaration: conserta o <?xml ...?> (ex.: version="0.9" -> "1.0"); null se já está certo.
+- Comparando com a conversão do BH (que funciona), o jeito certo para a duplagem da esquerda NÃO é
+  inverter o offset: é colocar isLeft="true" na roda de duplagem. O app faz isso; o flip continua aqui
+  só para casos especiais.
+- Para usar em outro app, troque a linha "package" do arquivo.
+
+Testes
+- bash testes/testar.sh roda todos os testes (precisa de node, playwright e python3). Cada conserto vira
+  um teste; se algum FALHOU depois de uma mudança, a mudança quebrou algo que já funcionava.
+- testes/dados tem o XML do 7515 (FS22), as rodas dele e o JD do FS19, usados como referência.
+
+Ainda não faz
+- Mapa: map.xml, terreno, densityMaps e culturas do FS22 para o formato do FS19.
+- Placeable: o XML do FS22 (formato diferente do FS19).
+- Scripts .lua: só são conferidos, não convertidos.
